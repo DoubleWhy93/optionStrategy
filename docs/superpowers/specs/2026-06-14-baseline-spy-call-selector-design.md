@@ -70,6 +70,8 @@ risk_adjusted_score =
 - Make the expected-downside floor configurable with a 1% default.
 - Rank only contracts with positive expected return.
 - Recommend the highest-scoring eligible contract.
+- Break exact score ties by higher expected return, then narrower relative
+  bid-ask spread, then option symbol for deterministic reproducibility.
 - Recommend no trade when no eligible contract has positive expected return.
 - Flag contracts with zero observed expected downside loss for diagnostic
   review. Keep them rankable using the configured downside floor so the same
@@ -256,10 +258,12 @@ Use focused components with explicit boundaries:
 - `State Street distribution loader`: official SPY distribution download and
   normalization
 - `Local cache`: Parquet persistence, metadata, and incremental refresh
-- `Forecast engine`: leakage-free historical 21-day SPY/VIX outcome pairs
-- `Option model`: Black-Scholes pricing, implied-volatility solving, and Greeks
-- `Selector`: candidate filtering, simulation metrics, ranking, and no-trade
-  decision
+- `Selection engine`: a cohesive pure-logic package containing:
+  - leakage-free historical 21-day SPY/VIX outcome construction
+  - leakage-safe market-context construction
+  - Black-Scholes pricing, implied-volatility solving, and Greeks
+  - candidate filtering, simulation metrics, ranking, tie-breaking, and the
+    no-trade decision
 - `Backtester`: weekly event loop, position sizing, cash, entries, and exits
 - `Reports`: human-readable tables plus CSV and JSON research artifacts
 - `CLI`: explicit commands for data refresh, current selection, bounded smoke
@@ -267,6 +271,11 @@ Use focused components with explicit boundaries:
 
 Each component must be testable independently and must exchange structured
 typed data rather than loosely shaped dictionaries where practical.
+
+The selection engine owns the complete path from normalized market data to a
+selection decision. Forecast and selection policy are user-owned logic.
+Black-Scholes calculations and implied-volatility solving are mechanical
+support logic within the same package.
 
 ## Failure Behavior
 
