@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "option-strategy"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "beautifulsoup4>=4.12",
+  "httpx>=0.28",
+  "numpy>=2.0",
+  "openpyxl>=3.1",
+  "pandas>=2.2",
+  "pyarrow>=17",
+  "pydantic-settings>=2.7",
+  "scipy>=1.14",
+  "typer>=0.15",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3", "pytest-cov>=6", "respx>=0.22"]
+
+[project.scripts]
+option-strategy = "option_strategy.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/option_strategy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["integration: makes bounded external provider requests"]
