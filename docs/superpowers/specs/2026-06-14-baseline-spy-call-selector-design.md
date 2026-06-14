@@ -90,6 +90,10 @@ rules. Any future changes to their meaning are user-owned decisions.
   - historical SPY option chains and quotes
 - Cboe:
   - official daily VIX history
+- FRED:
+  - daily 3-month Treasury constant-maturity rate (`DGS3MO`)
+- State Street:
+  - official SPY historical distributions
 
 The MarketData trial was validated on June 14, 2026:
 
@@ -104,7 +108,8 @@ The MarketData trial was validated on June 14, 2026:
 ### Local Cache
 
 - Store normalized tabular data as Parquet files.
-- Initially preload approximately 10 years of SPY and VIX daily data.
+- Initially preload approximately 10 years of SPY, VIX, 3-month Treasury, and
+  SPY distribution data.
 - Update daily history incrementally by requesting only missing dates.
 - Cache each downloaded current or historical option chain and historical exit
   quote so repeated research runs do not repeat API calls.
@@ -141,9 +146,19 @@ Black-Scholes repricing uses:
 - risk-free interest rate
 - SPY dividend yield
 
-Risk-free rate and dividend yield are configurable inputs with documented
-defaults. The baseline does not define a predictive interest-rate or dividend
-model.
+For each current or historical evaluation date:
+
+- Use the latest published `DGS3MO` observation available on or before that
+  date as the annualized risk-free rate.
+- Calculate SPY trailing dividend yield as the sum of SPY distributions with
+  ex-dates in the preceding 365 calendar days divided by SPY's evaluation-date
+  close.
+- Never use a rate observation or distribution with a date after the
+  evaluation date.
+- Reject the evaluation when either input cannot be constructed from available
+  historical data.
+
+The baseline does not define a predictive interest-rate or dividend model.
 
 ## Current Selector Workflow
 
@@ -237,6 +252,9 @@ Use focused components with explicit boundaries:
 
 - `MarketData client`: authentication and MarketData API requests
 - `Cboe VIX loader`: official VIX download and normalization
+- `FRED rate loader`: official `DGS3MO` download and normalization
+- `State Street distribution loader`: official SPY distribution download and
+  normalization
 - `Local cache`: Parquet persistence, metadata, and incremental refresh
 - `Forecast engine`: leakage-free historical 21-day SPY/VIX outcome pairs
 - `Option model`: Black-Scholes pricing, implied-volatility solving, and Greeks
@@ -285,6 +303,8 @@ Integration tests include bounded provider smoke tests that minimize API use:
 - MarketData SPY daily candles
 - MarketData historical option-chain and quote access
 - Cboe VIX history retrieval and normalization
+- FRED `DGS3MO` retrieval and normalization
+- State Street SPY historical-distribution retrieval and normalization
 
 Backtest acceptance requires a reproducible bounded run before the full
 two-year run.
