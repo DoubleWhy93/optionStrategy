@@ -8,7 +8,9 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
   "beautifulsoup4>=4.12",
+  "exchange-calendars>=4.8",
   "httpx>=0.28",
+  "ijson>=3.4",
   "numpy>=2.0",
   "openpyxl>=3.1",
   "pandas>=2.2",

@@ -9,6 +9,7 @@ class Settings(BaseSettings):
 
     marketdata_token: str = Field(alias="MARKETDATA_TOKEN")
     cache_dir: Path = Path("data/cache")
+    kaggle_options_dir: Path = Path("data/external/kaggle-spy-options")
     reports_dir: Path = Path("reports")
     holding_trading_days: int = 21
     min_dte: int = 45

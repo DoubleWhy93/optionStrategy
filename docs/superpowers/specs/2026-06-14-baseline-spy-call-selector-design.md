@@ -87,9 +87,17 @@ rules. Any future changes to their meaning are user-owned decisions.
 ### Providers
 
 - MarketData.app:
-  - daily adjusted SPY prices
   - current SPY option chains
-  - historical SPY option chains and quotes
+- Kaggle:
+  - historical SPY option chains from
+    `shankerabhigyan/s-and-p500-options-spy-implied-volatility-2019-24`
+  - local streaming import from annual JSON files into call-only Parquet
+    partitions
+- SPY daily price provider:
+  - Yahoo Finance chart endpoint for historical SPY daily prices
+  - validated on June 15, 2026 for 2018-01-02 through 2024-06-28 with adjusted
+    close present
+  - treated as a replaceable unofficial provider and cached locally
 - Cboe:
   - official daily VIX history
 - FRED:
@@ -106,6 +114,19 @@ The MarketData trial was validated on June 14, 2026:
 - Historical option chains and bid-ask quotes were accessible.
 - Historical chains did not include implied volatility or delta.
 - SPY historical daily candles were accessible.
+- The trial later proved limited to one year of historical candles and one year
+  of historical option chains, so it is not sufficient for the approved
+  historical backtest.
+
+The Kaggle historical-options dataset was validated locally:
+
+- 2023 imported 971,973 SPY call rows.
+- 2024 imported 1,146,399 SPY call rows.
+- Required historical option fields were present: quote date, contract symbol,
+  expiration, strike, bid, ask, IV, delta, volume, and open interest.
+- 2024 contained 27,874 call rows passing the approved DTE, delta,
+  open-interest, and spread filters.
+- The dataset does not contain SPY daily price history.
 
 ### Local Cache
 
