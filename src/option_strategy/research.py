@@ -125,15 +125,25 @@ class ResearchService:
             evaluation_date, self.settings.holding_trading_days
         )
         as_of = None if current_chain else evaluation_date
-        expirations = eligible_expirations(
-            evaluation_date, self._expirations(as_of, evaluation_date)
+        historical_chain = self.kaggle_options.call_chain(as_of) if as_of else None
+        available_expirations = (
+            sorted(historical_chain["expiration"].drop_duplicates().tolist())
+            if historical_chain is not None
+            else self._expirations(as_of, evaluation_date)
         )
+        expirations = eligible_expirations(evaluation_date, available_expirations)
         ranked: list[tuple[Any, float]] = []
         ranking_records: list[dict] = []
         skips: list[dict] = []
         quotes: dict[str, OptionQuote] = {}
         for expiration in expirations:
-            chain = self._chain(expiration, as_of, evaluation_date)
+            chain = (
+                historical_chain[historical_chain["expiration"] == expiration].reset_index(
+                    drop=True
+                )
+                if historical_chain is not None
+                else self._chain(expiration, as_of, evaluation_date)
+            )
             for _, row in chain.iterrows():
                 quote = self._row_to_quote(row, evaluation_date, context.spot)
                 if quote.updated_at.date() != evaluation_date:
@@ -183,19 +193,9 @@ class ResearchService:
 
     def option_quote(self, option_symbol: str, as_of: date) -> OptionQuote | None:
         try:
-            quote = self.kaggle_options.option_quote(option_symbol, as_of)
-            if quote is not None:
-                return quote
+            return self.kaggle_options.option_quote(option_symbol, as_of)
         except FileNotFoundError:
-            pass
-        dataset = f"options/quotes/{as_of.isoformat()}_{option_symbol}"
-        if self.cache.exists(dataset):
-            frame, _ = self.cache.read(dataset)
-            return None if frame.empty else self._row_to_quote(frame.iloc[0], as_of)
-        quote = self.marketdata.option_quote(option_symbol, as_of)
-        frame = pd.DataFrame([] if quote is None else [asdict(quote)])
-        self.cache.write(dataset, frame, self._metadata("marketdata"))
-        return quote
+            return None
 
     def _expirations(self, as_of: date | None, cache_date: date) -> list[date]:
         if as_of is not None:

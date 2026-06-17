@@ -1,7 +1,9 @@
 from dataclasses import dataclass, replace
 from datetime import date
+from math import exp, sqrt
 
 import numpy as np
+from scipy.stats import norm
 
 from option_strategy.config import Settings
 from option_strategy.domain import (
@@ -77,9 +79,9 @@ def prepare_candidate(
 def calculate_metrics(
     option_symbol: str, simulated_returns: list[float], downside_floor: float
 ) -> CandidateMetrics:
-    if not simulated_returns:
-        raise ValueError("at least one simulated return is required")
     values = np.asarray(simulated_returns, dtype=float)
+    if values.size == 0:
+        raise ValueError("at least one simulated return is required")
     losses = np.maximum(-values, 0.0)
     losing_values = values[values < 0]
     expected_return = float(values.mean())
@@ -117,21 +119,31 @@ def simulate_candidate(
     if remaining_years <= 0:
         raise ValueError("candidate expires on or before the exit session")
 
-    simulated_returns: list[float] = []
-    for outcome in outcomes:
-        simulated_spot = context.spot * (1 + outcome.spy_return)
-        simulated_iv = candidate.implied_volatility * (1 + outcome.vix_change)
-        if simulated_spot <= 0 or simulated_iv <= 0:
-            continue
-        exit_value = black_scholes_call(
-            simulated_spot,
-            candidate.strike,
-            remaining_years,
-            context.risk_free_rate,
-            context.dividend_yield,
-            simulated_iv,
+    spy_returns = np.asarray([outcome.spy_return for outcome in outcomes], dtype=float)
+    vix_changes = np.asarray([outcome.vix_change for outcome in outcomes], dtype=float)
+    simulated_spot = context.spot * (1 + spy_returns)
+    simulated_iv = candidate.implied_volatility * (1 + vix_changes)
+    valid = (simulated_spot > 0) & (simulated_iv > 0)
+    simulated_spot = simulated_spot[valid]
+    simulated_iv = simulated_iv[valid]
+
+    sqrt_time = sqrt(remaining_years)
+    d1 = (
+        np.log(simulated_spot / candidate.strike)
+        + (
+            context.risk_free_rate
+            - context.dividend_yield
+            + 0.5 * simulated_iv**2
         )
-        simulated_returns.append((exit_value - candidate.ask) / candidate.ask)
+        * remaining_years
+    ) / (simulated_iv * sqrt_time)
+    d2 = d1 - simulated_iv * sqrt_time
+    exit_values = simulated_spot * exp(
+        -context.dividend_yield * remaining_years
+    ) * norm.cdf(d1) - candidate.strike * exp(
+        -context.risk_free_rate * remaining_years
+    ) * norm.cdf(d2)
+    simulated_returns = (exit_values - candidate.ask) / candidate.ask
     return calculate_metrics(
         candidate.option_symbol, simulated_returns, downside_floor
     )

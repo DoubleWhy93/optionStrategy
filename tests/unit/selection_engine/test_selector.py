@@ -112,6 +112,14 @@ def test_metrics_use_ask_and_average_downside_over_all_outcomes() -> None:
     assert metrics.average_loss_when_losing == pytest.approx(0.20)
 
 
+def test_metrics_accept_numpy_arrays_from_vectorized_simulation() -> None:
+    import numpy as np
+
+    metrics = calculate_metrics("A", np.asarray([0.20, -0.10]), downside_floor=0.01)
+
+    assert metrics.expected_return == pytest.approx(0.05)
+
+
 def test_score_uses_floor_and_flags_zero_observed_downside() -> None:
     metrics = calculate_metrics("A", [0.05, 0.10], downside_floor=0.01)
     assert metrics.adjusted_downside == 0.01
@@ -130,6 +138,28 @@ def test_simulation_uses_ask_as_entry_cost() -> None:
         100.0, 100.0, 31 / 365, 0.04, 0.01, 0.25
     )
     assert result.expected_return == pytest.approx((expected_exit - 10.0) / 10.0)
+
+
+def test_simulation_uses_vectorized_pricing_path(monkeypatch) -> None:
+    def scalar_call_should_not_run(*args, **kwargs):
+        raise AssertionError("simulate_candidate should not price outcomes one-by-one")
+
+    monkeypatch.setattr(
+        "option_strategy.selection_engine.selector.black_scholes_call",
+        scalar_call_should_not_run,
+    )
+    quote = _quote(ask=10.0, implied_volatility=0.25)
+    context = MarketContext(date(2026, 6, 14), 100.0, 0.04, 0.01)
+
+    result = simulate_candidate(
+        quote,
+        context,
+        [HistoricalOutcome(date(2025, 1, 1), date(2025, 2, 1), 0.0, 0.0)],
+        exit_session=date(2026, 7, 13),
+        downside_floor=0.01,
+    )
+
+    assert result.option_symbol == quote.option_symbol
 
 
 def _metrics(symbol: str, expected: float, score: float, spread: float) -> tuple:
