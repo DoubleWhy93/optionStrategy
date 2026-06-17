@@ -120,8 +120,13 @@ The MarketData trial was validated on June 14, 2026:
 
 The Kaggle historical-options dataset was validated locally:
 
+- 2019 imported 841,437 SPY call rows.
+- 2020 imported 1,177,699 SPY call rows.
+- 2021 imported 1,277,900 SPY call rows.
+- 2022 imported 1,126,410 SPY call rows.
 - 2023 imported 971,973 SPY call rows.
 - 2024 imported 1,146,399 SPY call rows.
+- Imported option data covers 2019-01-02 through 2024-12-31.
 - Required historical option fields were present: quote date, contract symbol,
   expiration, strike, bid, ask, IV, delta, volume, and open interest.
 - 2024 contained 27,874 call rows passing the approved DTE, delta,

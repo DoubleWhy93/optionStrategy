@@ -19,6 +19,44 @@ This is a research tool, not investment advice.
 The approved strategy rules are documented in
 `docs/superpowers/specs/2026-06-14-baseline-spy-call-selector-design.md`.
 
+## Baseline Performance
+
+Latest historical baseline run:
+
+- Entry window: `2019-01-02` through `2024-11-25`
+- Final exit date: `2024-12-26`
+- Starting cash: `$100,000`
+- Final portfolio value: `$226,861`
+- Compounded return: `+126.86%`
+- Comparable SPY raw close buy-and-hold return: `+140.36%`
+- Maximum drawdown: `31.39%`
+- Selection dates: `309`
+- Closed trades: `182`
+- No-trade decisions: `15`
+- Win rate: `46.70%`
+- Average trade return: `+29.70%`
+- Median trade return: `-11.14%`
+- Best trade: `+570.16%`
+- Worst trade: `-100.00%`
+- Peak concurrent positions: `5`
+- Peak capital exposure: `$56,191`
+- Trades outperforming matching 21-trading-day SPY return: `45.60%`
+
+Yearly trade summary:
+
+| Year | Trades | Average Trade Return |
+| --- | ---: | ---: |
+| 2019 | 42 | +36.30% |
+| 2020 | 8 | +1.55% |
+| 2021 | 35 | +2.15% |
+| 2022 | 5 | -81.50% |
+| 2023 | 45 | +43.18% |
+| 2024 | 47 | +48.05% |
+
+The baseline compounded positively but underperformed raw SPY buy-and-hold over
+the comparable window. The result is tail-driven: the median trade was negative
+and a small number of large winners carried aggregate returns.
+
 ## PowerShell Setup
 
 Python 3.12 or newer is required.
@@ -64,15 +102,23 @@ data/external/kaggle-spy-options/
 Downloaded JSON files are converted into call-only Parquet partitions:
 
 ```text
+calls_2019.parquet
+calls_2020.parquet
+calls_2021.parquet
+calls_2022.parquet
 calls_2023.parquet
 calls_2024.parquet
 ```
 
 Validation performed so far:
 
+- 2019 imported `841,437` call rows.
+- 2020 imported `1,177,699` call rows.
+- 2021 imported `1,277,900` call rows.
+- 2022 imported `1,126,410` call rows.
 - 2023 imported `971,973` call rows.
 - 2024 imported `1,146,399` call rows.
-- 2024 contains `252` trading dates.
+- Imported option data covers `2019-01-02` through `2024-12-31`.
 - Required fields exist: observation date, contract symbol, expiration, strike,
   bid, ask, IV, delta, volume, and open interest.
 - 2024 has `27,874` call rows passing the approved DTE, delta, open-interest,
